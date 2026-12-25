@@ -1,0 +1,14 @@
+{
+  "name": "agent-reads",
+  "displayName": "Agent Reads",
+  "version": "1.0.0",
+  "description": "Finds out why Claude Code does not use a skill, and tests which description makes it.",
+  "author": {
+    "name": "ValorBrain",
+    "url": "https://valorbrain.si"
+  },
+  "homepage": "https://github.com/ValorBrain/agent-reads",
+  "repository": "https://github.com/ValorBrain/agent-reads",
+  "license": "MIT",
+  "keywords": ["skills", "skill-not-triggering", "skill-description", "claude-code", "debugging", "evals"]
+}

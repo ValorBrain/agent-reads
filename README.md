@@ -22,6 +22,23 @@ Each script is one file, Python 3.8 or later, no dependencies. `reads.py` reads 
 
 That output is ours, and we did not know those numbers until we counted. A bare name means that [the list of skills was full](https://valorbrain.si/blog/claude-code-skill-not-triggering/): names stay, descriptions are dropped, and nothing on the screen says so. [Paste yours in an issue](https://github.com/ValorBrain/agent-reads/issues/new?template=your-numbers.yml) and it goes into the table.
 
+## Claude ignores a skill of yours?
+
+Let it find out why. This installs a skill that reads the same logs, says whether the description reached each model, looks at what else can stop it, and can test a new description on your own tasks:
+
+```bash
+npx skills add ValorBrain/agent-reads
+```
+
+Then ask: "Why doesn't Claude use my skill?" The first step works without installing anything, with `python3 reads.py --skill NAME`. This is one of our skills, in part of that output:
+
+```text
+context-budget-guard, the last 30 days on this machine.
+
+claude-opus-4-7: 24 sessions, 24 with its description, 0 with only its name. Claude used it in 0, you typed it in 0.
+claude-sonnet-4-6: 39 sessions, 0 with its description, 39 with only its name. Claude used it in 0, you typed it in 0.
+```
+
 ## How it compares
 
 ![One dot per source, in three columns. Left alone: median 28%. Told by one line: median 90%. A hook delivers the text: 90% to 100%.](chart.png)
@@ -175,6 +192,7 @@ A subagent counts with the session that started it. Claude Code deletes logs aft
 
 | Option | |
 |---|---|
+| `--skill NAME` | what Claude got about one skill, by model, and how often it was used |
 | `--mine` | leave out the sessions started by `claude -p` or the SDK |
 | `--days 90` | another period |
 | `--names` | list every skill that never ran |

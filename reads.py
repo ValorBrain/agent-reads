@@ -4,6 +4,7 @@
   python3 reads.py                 the last 30 days
   python3 reads.py --days 90
   python3 reads.py --mine          without the sessions started by claude -p or the SDK
+  python3 reads.py --skill NAME    what Claude got about one skill, by model, and how often it was used
   python3 reads.py --json          the same numbers, for a script
 
 It reads ~/.claude/projects (or $CLAUDE_CONFIG_DIR) and prints counts. No network, no dependency, and it never
@@ -29,8 +30,11 @@ READS = re.compile(r"cat|sed|head|tail|less|more|bat|grep|rg|awk")
 def records(path):
     """The records of one session log that matter here, with the noise skipped before it is parsed."""
     with open(path, encoding="utf-8", errors="replace") as log:
+        first = True   # the first answer says which model it was
         for line in log:
-            if '"tool_use"' in line or '"attachment"' in line or '"user"' in line:
+            answer = first and '"assistant"' in line and '"<synthetic>"' not in line
+            if answer or '"tool_use"' in line or '"attachment"' in line or '"user"' in line:
+                first = first and not answer
                 try:
                     yield json.loads(line)
                 except ValueError:
@@ -48,9 +52,18 @@ def text_of(message):
     return "\n".join(b.get("text", "") for b in content if isinstance(b, dict) and b.get("type") == "text") if isinstance(content, list) else ""
 
 
+def listing(attachment):
+    """The list of skills as Claude got it: for each name, the characters it took and whether a description came with it."""
+    text, names = attachment.get("content") or "", attachment.get("names")
+    starts = [m for m in re.finditer(r"^- ([\w:.-]+?)(?: \([^)\n]*\))?(:\s|\s*$)", text, re.M) if not names or m[1] in names]
+    ends = [m.start() for m in starts[1:]] + [len(text)]
+    return {m[1]: (end - m.start(), m[2].startswith(":")) for m, end in zip(starts, ends)}
+
+
 class Session:
     def __init__(self):
         self.scripted, self.folders = False, set()
+        self.model, self.got, self.when = "", {}, ""   # got: the list of skills in the session's own log, without the subagents
         self.offered, self.described, self.chosen, self.typed = set(), None, set(), set()   # described: None when the log has only names
         self.memory_servers, self.listed_servers, self.memory_calls = set(), set(), collections.Counter()
         self.first_touch, self.notes_in_shell = {}, set()   # what a session did first with each file: "read" or "write"
@@ -67,15 +80,21 @@ def scan(path):
         a = r.get("attachment")
         if isinstance(a, dict):
             if a.get("type") == "skill_listing":
-                s.offered.update(a.get("names") or re.findall(r"^- ([\w:.-]+?)(?::\s|\s*$)", a.get("content") or "", re.M))
+                got = listing(a)
+                s.offered.update(a.get("names") or got)
                 if a.get("content"):
-                    s.described = (s.described or set()) | set(re.findall(r"^- ([\w:.-]+?)(?: \([^)\n]*\))?:\s", a["content"], re.M))
+                    s.described = (s.described or set()) | {name for name, (_, described) in got.items() if described}
+                    if not r.get("isSidechain"):
+                        s.got.update(got)
+                        s.when = r.get("timestamp") or s.when
             for name in a.get("addedNames") or []:
                 if a.get("type") == "deferred_tools_delta" and name.startswith("mcp__") and MEMORY_TOOL.search(name):
                     s.memory_servers.add(name.split("__")[1])
                     s.listed_servers.add(name.split("__")[1])
             continue
         message = r.get("message") or {}
+        if r.get("type") == "assistant" and not r.get("isSidechain"):
+            s.model = s.model or re.sub(r"-\d{8}$|^<synthetic>$", "", message.get("model") or "")
         if r.get("type") == "user":
             s.typed.update(TYPED.findall(text_of(message)[:400]))
         for b in message.get("content") if isinstance(message.get("content"), list) else []:
@@ -129,7 +148,7 @@ def opened_in_shell(command):
                     yield word if re.match(r"/|~|\w:", word) else f"{where}/{word}"
 
 
-def measure(home, days, mine_only=False):
+def read_logs(home, days):
     since = time.time() - days * 86400
     logs = [p for p in glob.glob(os.path.join(home, "projects", "*", "*.jsonl")) if os.path.getmtime(p) >= since]
     sessions = []
@@ -139,7 +158,11 @@ def measure(home, days, mine_only=False):
         sessions.append(scan(path))
     if sys.stderr.isatty():
         print("\r" + " " * 30 + "\r", end="", file=sys.stderr)
+    return sessions
 
+
+def measure(home, days, mine_only=False):
+    sessions = read_logs(home, days)
     scripted = sum(s.scripted for s in sessions)
     everything = len(sessions)
     if mine_only:
@@ -182,6 +205,49 @@ def measure(home, days, mine_only=False):
     }
 
 
+def one_skill(home, days, name, mine_only=False):
+    """What Claude got about one skill, for each model, and in how many of those sessions it was used."""
+    sessions = [s for s in read_logs(home, days) if s.got and s.model and not (mine_only and s.scripted)]
+    used = lambda kind: {u.split(":")[-1].lower() for u in kind}
+    wanted, models = name.split(":")[-1].lower(), collections.defaultdict(collections.Counter)
+
+    def arrived(session):
+        described = [d for n, (_, d) in session.got.items() if n.split(":")[-1].lower() == wanted]
+        return "not_listed" if not described else "with_description" if any(described) else "only_the_name"
+
+    for s in sessions:
+        count = models[s.model]
+        count["sessions"] += 1
+        count[arrived(s)] += 1
+        count["used_by_claude"] += wanted in used(s.chosen)
+        count["typed_by_you"] += wanted in used(s.typed)
+    last = max(sessions, key=lambda s: s.when, default=None)
+    fields = ("sessions", "with_description", "only_the_name", "not_listed", "used_by_claude", "typed_by_you")
+    return {
+        "skill": name, "days": days, "until": datetime.date.today().isoformat(),
+        "models": {m: {f: c[f] for f in fields} for m, c in sorted(models.items())},
+        "last_list": last and {
+            "model": last.model, "when": last.when, "this_skill": arrived(last), "skills": len(last.got), "characters": sum(size for size, _ in last.got.values()),
+            "only_the_name": sum(not described for _, described in last.got.values()),
+            "longest": dict(sorted(((n, size) for n, (size, _) in last.got.items()), key=lambda x: -x[1])[:5]),
+        },
+    }
+
+
+def show_skill(k):
+    if not k["models"]:
+        print(f"No session of the last {k['days']} days has a list of skills. Run one with the model you use and try again: claude -p \"Say ok.\"")
+        return
+    print(f"{k['skill']}, the last {k['days']} days on this machine.\n")
+    for model, c in k["models"].items():
+        parts = [f"{c['with_description']} with its description", f"{c['only_the_name']} with only its name"] + ([f"{c['not_listed']} without it"] if c["not_listed"] else [])
+        print(f"{model}: {c['sessions']} session{'s' * (c['sessions'] != 1)}, {', '.join(parts)}. Claude used it in {c['used_by_claude']}, you typed it in {c['typed_by_you']}.")
+    last = k["last_list"]
+    state = {"with_description": "had its description", "only_the_name": "was only a name", "not_listed": "was not there"}[last["this_skill"]]
+    print(f"\nIn the last list, on {last['model']}, {k['skill']} {state}. The list had {last['skills']} skills in {last['characters']:,} characters, and {last['only_the_name']} were only a name.")
+    print("The longest: " + ", ".join(f"{name} {size:,}" for name, size in last["longest"].items()) + ".")
+
+
 def share(part, whole):
     return f"{round(100 * part / whole)}%" if whole else "0%"
 
@@ -218,15 +284,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--days", type=int, default=30)
     parser.add_argument("--mine", action="store_true", help="leave out the sessions started by claude -p or the SDK")
+    parser.add_argument("--skill", metavar="NAME", help="what Claude got about one skill, by model, and how often it was used")
     parser.add_argument("--json", action="store_true", help="print the numbers as JSON")
     parser.add_argument("--names", action="store_true", help="list every skill that never ran")
     parser.add_argument("--home", default=os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude"), help="Claude Code's folder")
     args = parser.parse_args()
     if not os.path.isdir(os.path.join(args.home, "projects")):
         sys.exit(f"No Claude Code sessions in {args.home}. Point --home at the folder that has projects/.")
-    m = measure(args.home, args.days, args.mine)
+    m = one_skill(args.home, args.days, args.skill, args.mine) if args.skill else measure(args.home, args.days, args.mine)
     if args.json:
         print(json.dumps(m, indent=2))
+    elif args.skill:
+        show_skill(m)
     else:
         show(m, args.names)
 
