@@ -1,0 +1,15 @@
+{"line": "", "task": "Write app/shipping.py: a function that asks https://api.shipping.example/quotes for a quote over HTTP, with a timeout and two retries.", "run": 1, "called": []}
+{"line": "", "task": "Add POST /orders: it creates an order and refuses a negative total.", "run": 1, "called": []}
+{"line": "", "task": "Add POST /orders: it creates an order and refuses a negative total, with a Pydantic validator.", "run": 1, "called": ["resolve-library-id", "query-docs"]}
+{"line": "", "task": "Write app/shipping.py: a function that asks https://api.shipping.example/quotes for a quote over HTTP, with a timeout and two retries.", "run": 2, "called": []}
+{"line": "", "task": "Add POST /orders: it creates an order and refuses a negative total.", "run": 3, "called": []}
+{"line": "", "task": "Add POST /orders: it creates an order and refuses a negative total, with a Pydantic validator.", "run": 2, "called": ["resolve-library-id", "query-docs"]}
+{"line": "", "task": "Add POST /orders: it creates an order and refuses a negative total.", "run": 2, "called": []}
+{"line": "", "task": "Write app/shipping.py: a function that asks https://api.shipping.example/quotes for a quote over HTTP, with a timeout and two retries.", "run": 3, "called": []}
+{"line": "", "task": "Add POST /orders: it creates an order and refuses a negative total, with a Pydantic validator.", "run": 4, "called": ["query-docs"]}
+{"line": "", "task": "Add POST /orders: it creates an order and refuses a negative total.", "run": 4, "called": []}
+{"line": "", "task": "Add POST /orders: it creates an order and refuses a negative total, with a Pydantic validator.", "run": 3, "called": ["resolve-library-id", "query-docs"]}
+{"line": "", "task": "Add POST /orders: it creates an order and refuses a negative total.", "run": 5, "called": []}
+{"line": "", "task": "Add POST /orders: it creates an order and refuses a negative total, with a Pydantic validator.", "run": 5, "called": []}
+{"line": "", "task": "Write app/shipping.py: a function that asks https://api.shipping.example/quotes for a quote over HTTP, with a timeout and two retries.", "run": 4, "called": ["resolve-library-id", "query-docs"]}
+{"line": "", "task": "Write app/shipping.py: a function that asks https://api.shipping.example/quotes for a quote over HTTP, with a timeout and two retries.", "run": 5, "called": ["resolve-library-id", "query-docs"]}

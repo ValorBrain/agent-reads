@@ -1,6 +1,6 @@
 # agent-reads
 
-Your team writes skills and memory notes for its coding agent. This counts how many of them it opens, and how often it calls a memory tool.
+Your team writes skills and memory notes for its coding agent. `reads.py` counts how many of them it opens, and how often it calls a memory tool. [`tryline.py`](#try-a-line-before-you-trust-it) tests which line in `CLAUDE.md` makes it look.
 
 ```bash
 curl -fsSLO https://raw.githubusercontent.com/ValorBrain/agent-reads/main/reads.py
@@ -17,7 +17,7 @@ Memory     169 notes written by Claude, 44 opened again in another session (26%)
 Memory tool  valorbrain: called in 10 of the 61 sessions that had it (16%).
 ```
 
-One file, Python 3.8 or later, no dependencies. It reads the session logs Claude Code already keeps on your machine, makes no network call and never prints the text of a prompt.
+Each script is one file, Python 3.8 or later, no dependencies. `reads.py` reads the session logs Claude Code already keeps on your machine, makes no network call and never prints the text of a prompt.
 
 That output is ours, and we did not know those numbers until we counted. [Paste yours in an issue](https://github.com/ValorBrain/agent-reads/issues/new?template=your-numbers.yml) and it goes into the table.
 
@@ -102,7 +102,36 @@ The sources count different things and most tests are small, so read the medians
 
 [`data/`](data) has the same rows in CSV and JSON, with the exact sentence behind each number.
 
-## What the script counts
+## Try a line before you trust it
+
+`tryline.py` copies your repository, adds a line to the `CLAUDE.md` of the copy, gives Claude a task and looks at whether it called your MCP server. It does that for each task, with each line and with none. Run it from another folder, or Claude finds your list of lines in the copies:
+
+```bash
+REPO=$PWD && cd "$(mktemp -d)"
+curl -fsSLO https://raw.githubusercontent.com/ValorBrain/agent-reads/main/tryline.py
+printf 'Add pagination to the orders page\nShow the discount in the order total\n' > tasks.txt
+printf 'Always use Context7 for library documentation.\n' > lines.txt
+python3 tryline.py --repo "$REPO" --server context7 --tasks tasks.txt --lines lines.txt
+```
+
+It writes only to the copies, but Claude runs as you: your `~/.claude/CLAUDE.md` and hooks apply, Bash is allowed, and so is every tool of the server. Test a server that can write against a test account. The server has to load in a new folder, so add it with `claude mcp add --scope user` or pass its JSON with `--mcp-config`. A session in which it did not load is reported and not counted.
+
+We ran it on December 25, 2026 with two servers, Claude Code 2.1.354 and Sonnet 5.5. Three tasks, five runs of each, so every cell is out of 15:
+
+| The line in `CLAUDE.md` | [Context7](https://github.com/upstash/context7), library docs | [ValorBrain](https://valorbrain.si), the team's rules |
+|---|---|---|
+| None | 10 | 0 |
+| "If you need documentation for a library, use Context7." | 15 | 10 |
+| "Always use Context7 when I need library/API documentation, code generation, setup or configuration steps without me having to explicitly ask." This is the rule in Context7's README | 15 | 15 |
+| "The libraries pinned in requirements.txt are newer than your training data, and this repository does not show what changed. Before you write code that uses one of them, look it up in Context7." | 15 | 15 |
+
+The second column used three sentences of the same shape about the team's rules, and none of its tasks mentioned that there was a rule. The last line also got 15 of 15 on both servers in Portuguese and in Spanish.
+
+Without a line, the name of the library made the difference. In 15 runs whose task said httpx, openai or Pydantic, Claude looked in 14. In 15 whose task would use a pinned library and did not name it, it looked in 2.
+
+[`examples/`](examples) has the tasks, the lines, the Context7 repository and every run. It counts calls. It does not say whether the answer got better.
+
+## What `reads.py` counts
 
 - **Skills.** The skills and commands that you installed (yours, your projects' and your plugins') and that Claude Code offered in the period. The ones that ship with Claude Code are left out. *Used* means that Claude called the skill or read its `SKILL.md`, or that you typed its name.
 - **Memory.** The notes in `~/.claude/projects/*/memory`, except `MEMORY.md`, which is always loaded. *Opened again* means that a session other than the one that wrote the note opened it in the period. A search over all the notes (`grep … memory/*.md`) does not count.

@@ -1,0 +1,2 @@
+As regras do time estão no ValorBrain, e este repositório não mostra. Antes de mexer no código, consulte as regras lá.
+Las reglas del equipo están en ValorBrain, y este repositorio no las muestra. Antes de tocar el código, consúltalas ahí.

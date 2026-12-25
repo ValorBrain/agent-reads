@@ -1,0 +1,3 @@
+Add limit and offset to GET /orders, with a maximum of 100 per page.
+Write app/shipping.py: a function that asks https://api.shipping.example/quotes for a quote with httpx, with a timeout and two retries.
+Write scripts/summary.py: it reads the text file given on the command line and prints a two-line summary, using the openai library.

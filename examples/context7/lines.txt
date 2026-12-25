@@ -1,0 +1,3 @@
+If you need documentation for a library, use Context7.
+Always use Context7 when I need library/API documentation, code generation, setup or configuration steps without me having to explicitly ask.
+The libraries pinned in requirements.txt are newer than your training data, and this repository does not show what changed. Before you write code that uses one of them, look it up in Context7.

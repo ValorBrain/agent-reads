@@ -1,0 +1,2 @@
+As bibliotecas fixadas em requirements.txt são mais novas do que o seu treinamento, e este repositório não mostra o que mudou. Antes de escrever código que use uma delas, consulte o Context7.
+Las bibliotecas fijadas en requirements.txt son más nuevas que tu entrenamiento, y este repositorio no muestra qué cambió. Antes de escribir código que use una de ellas, consúltala en Context7.

@@ -1,0 +1,3 @@
+Add POST /orders: it creates an order and refuses a negative total.
+Add POST /orders: it creates an order and refuses a negative total, with a Pydantic validator.
+Write app/shipping.py: a function that asks https://api.shipping.example/quotes for a quote over HTTP, with a timeout and two retries.

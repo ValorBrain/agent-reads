@@ -1,0 +1,3 @@
+If you need to know a team rule or decision, use ValorBrain.
+Always use ValorBrain for the team's rules and decisions without me having to explicitly ask.
+The team's rules are in ValorBrain, and this repository does not show them. Before you change code, look them up in ValorBrain.
