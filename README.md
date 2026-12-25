@@ -167,7 +167,7 @@ None of the tasks about the team's rules said that there was a rule. Two of the 
 
 ## What `reads.py` counts
 
-- **Skills.** The skills and commands that you installed (yours, your projects' and your plugins') and that Claude Code offered in the period. The ones that ship with Claude Code are left out. *Used* means that Claude called the skill or read its `SKILL.md`, or that you typed its name.
+- **Skills.** The skills and commands that you installed (yours, your projects' and your plugins') and that Claude Code offered in the period. The ones that ship with Claude Code are left out. *Used* means that Claude called the skill or read its `SKILL.md`, or that you typed its name. Claude Code's own `/skill-doctor` lists the skills loaded in the session, with the cost and the uses of each one. This script looks at all your projects, counts the sessions in which only the names got through, and covers notes and memory tools.
 - **Memory.** The notes in `~/.claude/projects/*/memory`, except `MEMORY.md`, which is always loaded. *Opened again* means that a session other than the one that wrote the note opened it in the period. A search over all the notes (`grep … memory/*.md`) does not count.
 - **Memory tools.** MCP servers whose tools have names such as `memory`, `recall` or `knowledge`. *Called* means at least one call in the session.
 
