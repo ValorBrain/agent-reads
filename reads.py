@@ -73,7 +73,7 @@ def scan(path):
                     s.memory_servers.add(name.split("__")[1])
                     s.listed_servers.add(name.split("__")[1])
             continue
-        message = r.get("message") or {}
+        message = r.get("message") if isinstance(r.get("message"), dict) else {}
         if r.get("type") == "user":
             s.typed.update(TYPED.findall(text_of(message)[:400]))
         for b in message.get("content") if isinstance(message.get("content"), list) else []:

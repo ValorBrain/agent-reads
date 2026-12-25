@@ -62,7 +62,8 @@ def tools_called(output, server):
     """Names of the server's tools that Claude called, in order, subagents included."""
     names = []
     for event in events(output):
-        content = (event.get("message") or {}).get("content")
+        message = event.get("message")   # some events carry a plain text here
+        content = message.get("content") if isinstance(message, dict) else None
         for block in content if isinstance(content, list) else []:
             if isinstance(block, dict) and block.get("type") == "tool_use":
                 parts = str(block.get("name")).split("__")

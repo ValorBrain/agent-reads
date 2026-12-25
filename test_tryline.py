@@ -42,7 +42,7 @@ print(json.dumps({"type": "result", "is_error": "limit" in task, "result": "usag
 
 class Reading(unittest.TestCase):
     def test_counts_the_server_however_it_was_installed_and_no_other(self):
-        output = "\n".join([call("mcp__docs__search"), call("mcp__plugin_docs-tools_docs__read"), call("mcp__other__search"), call("Bash"), "not json", '{"message": null}', "[]"])
+        output = "\n".join([call("mcp__docs__search"), call("mcp__plugin_docs-tools_docs__read"), call("mcp__other__search"), call("Bash"), "not json", '{"message": null}', '{"type": "system", "message": "retrying"}', "[]"])
         self.assertEqual(tryline.tools_called(output, "docs"), ["search", "read"])
 
     def test_a_session_without_the_server_does_not_count(self):
