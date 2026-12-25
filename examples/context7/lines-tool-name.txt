@@ -1,0 +1,1 @@
+The libraries pinned in requirements.txt are newer than your training data, and this repository does not show what changed. Before you write code that uses one of them, call resolve-library-id and then query-docs from Context7.

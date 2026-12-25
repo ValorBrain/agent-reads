@@ -6,7 +6,7 @@
 
 tasks.txt   one task per line, written the way a person would ask. Do not mention the server.
 lines.txt   one candidate line per line. The first count is always without any line.
-Keep the three files outside the repository, or Claude finds them in the copies.
+Keep both, and the file of --out, outside the repository, or Claude finds them in the copies.
 
 Each run copies the repository to a temporary folder, adds the line to the end of its CLAUDE.md, gives Claude one task with
 claude -p and looks at which tools it called. This script writes only to the copies, but Claude runs as you: Bash reaches
@@ -58,18 +58,27 @@ def is_server(name, server):
     return re.sub(r"[^A-Za-z0-9_-]", "_", name) == server or re.sub(r"[^A-Za-z0-9_-]", "_", name).endswith("_" + server)
 
 
-def tools_called(output, server):
-    """Names of the server's tools that Claude called, in order, subagents included."""
-    names = []
+def calls(output, server):
+    """The server's tools that Claude called, in order, subagents included, and how many answered with an error."""
+    names, waiting, failed = [], set(), 0
     for event in events(output):
         message = event.get("message")   # some events carry a plain text here
         content = message.get("content") if isinstance(message, dict) else None
         for block in content if isinstance(content, list) else []:
-            if isinstance(block, dict) and block.get("type") == "tool_use":
-                parts = str(block.get("name")).split("__")
-                if len(parts) >= 3 and parts[0] == "mcp" and is_server(parts[1], server):
-                    names.append(parts[-1])
-    return names
+            if not isinstance(block, dict):
+                continue
+            parts = str(block.get("name")).split("__")
+            if block.get("type") == "tool_use" and len(parts) >= 3 and parts[0] == "mcp" and is_server(parts[1], server):
+                names.append(parts[-1])
+                waiting.add(block.get("id"))
+            elif block.get("type") == "tool_result" and block.get("tool_use_id") in waiting and block.get("is_error"):
+                failed += 1
+    return names, failed
+
+
+def model_of(output):
+    """The model the session ran on. It changes the result, and without --model it is whatever your settings say."""
+    return next((str(event["model"]) for event in events(output) if event.get("type") == "system" and event.get("model")), "")
 
 
 def problem(output, server):
@@ -112,7 +121,8 @@ def one(args, line, task, run):
             error = problem(output, args.server) or ("" if done.returncode == 0 else (done.stderr or output)[-300:] or "claude exited with %d" % done.returncode)
         except subprocess.TimeoutExpired:
             error, output = "timed out after %d s" % args.timeout, ""
-        row = {"line": line, "task": task, "run": run, "called": tools_called(output, args.server)}
+        called, failed = calls(output, args.server)
+        row = {"model": model_of(output), "line": line, "task": task, "run": run, "called": called, "failed_calls": failed}
         if error:
             row["error"] = error
         return row
@@ -125,6 +135,10 @@ def table(rows, lines):
     for line in lines:
         mine = [row for row in rows if row["line"] == line and "error" not in row]
         text.append("| %s | %d of %d |" % (line.replace("|", "\\|") or "(no line)", sum(bool(row["called"]) for row in mine), len(mine)))
+    models = sorted({row["model"] for row in rows if row["model"]})
+    text += ["", "Model: " + ", ".join(models)] if models else []
+    unanswered = sum(row["called"] != [] and row["failed_calls"] == len(row["called"]) for row in rows if "error" not in row)
+    text += ["", "In %d of the runs that called it, every call came back as an error, such as a rate limit." % unanswered] if unanswered else []
     errors = [row["error"] for row in rows if "error" in row]
     return "\n".join(text + (["", "%d runs failed and are not counted. The first one: %s" % (len(errors), errors[0].strip())] if errors else []))
 
@@ -137,7 +151,7 @@ def main():
     parser.add_argument("--lines", required=True)
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--parallel", type=int, default=3)
-    parser.add_argument("--model")
+    parser.add_argument("--model", help="the model to test; by default, the one your settings choose")
     parser.add_argument("--mcp-config", type=pathlib.Path, help="use only the servers of this file, instead of the ones you have configured")
     parser.add_argument("--allow", default="", help="more tools to allow, separated by commas; for a server inside a plugin, mcp__plugin_<plugin>_<server>")
     parser.add_argument("--timeout", type=int, default=300)

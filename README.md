@@ -39,8 +39,8 @@ The sources count different things and most tests are small, so read the medians
 | [JetBrains](https://blog.jetbrains.com/ai/2026/07/ponytail-skill-claude-tested/), Jul 2026 | a skill meant for any coding task | 0 of 10 |  |  |
 | [LangChain](https://www.langchain.com/blog/evaluating-skills), Mar 2026 | a LangChain skill, on one task | never | up to 70% |  |
 | [Hypermnesia †](https://github.com/tweibley/hypermnesia/blob/main/evals/RESULTS.md), Jul 2026 | memory tool, on tasks whose note states the rule | 0 of 12 | 12 of 12 | 12 of 12 |
-| [ValorBrain †](https://valor.digital/guias/o-agente-tinha-a-regra-na-memoria-e-nao-consultou/), Dec 2026 | three rules in a memory tool | 0 of 15 | 15 of 15 | 15 of 15 |
-| [ValorBrain †](https://github.com/ValorBrain/valorbrain-harness/tree/main/measure), Dec 2026 | three rules in a memory tool, in OpenRig | 0 of 15 | 15 of 15 | 15 of 15 |
+| [ValorBrain †](https://valor.digital/guias/o-agente-tinha-a-regra-na-memoria-e-nao-consultou/), Dec 2026 | three rules in a memory tool, on Sonnet 5.5 | 0 of 15 | 15 of 15 | 15 of 15 |
+| [ValorBrain †](https://github.com/ValorBrain/valorbrain-harness/tree/main/measure), Dec 2026 | three rules in a memory tool, in OpenRig, on Sonnet 5.5 | 0 of 15 | 15 of 15 | 15 of 15 |
 | [Codeminer42](https://blog.codeminer42.com/stop-putting-best-practices-in-skills), Apr 2026 | skills, counted per turn in conversations of 3 or 4 turns | 1 of 15 | 5 of 15 | 10 of 15 \* |
 | [XO Labs](https://docs.xo.builders/research/experiments/the-incurious-agent), Jun 2026 | a `memory/` folder in the repository | 1 of 12 |  |  |
 | [Expo](https://expo.dev/blog/your-skills-need-an-evaluation-mechanism), Oct 2026 | Expo's skills, on 10 app-building tasks; 55% with an entry skill | 9% |  |  |
@@ -109,27 +109,33 @@ The sources count different things and most tests are small, so read the medians
 ```bash
 REPO=$PWD && cd "$(mktemp -d)"
 curl -fsSLO https://raw.githubusercontent.com/ValorBrain/agent-reads/main/tryline.py
-printf 'Add pagination to the orders page\nShow the discount in the order total\n' > tasks.txt
+printf 'Add pagination to the orders page\nWrite a script that exports the orders to a spreadsheet\n' > tasks.txt
 printf 'Always use Context7 for library documentation.\n' > lines.txt
 python3 tryline.py --repo "$REPO" --server context7 --tasks tasks.txt --lines lines.txt
 ```
 
-It writes only to the copies, but Claude runs as you: your `~/.claude/CLAUDE.md` and hooks apply, Bash is allowed, and so is every tool of the server. Test a server that can write against a test account. The server has to load in a new folder, so add it with `claude mcp add --scope user` or pass its JSON with `--mcp-config`. A session in which it did not load is reported and not counted.
+It writes only to the copies, but Claude runs as you: your `~/.claude/CLAUDE.md` and hooks apply, Bash is allowed, and so is every tool of the server. Test a server that can write against a test account. The server has to load in a new folder, so add it with `claude mcp add --scope user` or pass its JSON with `--mcp-config`. A session in which it did not load is reported and not counted. The sessions run on the model in your settings, and the output says which it was. Try another with `--model`.
 
-We ran it on December 25, 2026 with two servers, Claude Code 2.1.354 and Sonnet 5.5. Three tasks, five runs of each, so every cell is out of 15:
+## What six models did
 
-| The line in `CLAUDE.md` | [Context7](https://github.com/upstash/context7), library docs | [ValorBrain](https://valorbrain.si), the team's rules |
-|---|---|---|
-| None | 10 | 0 |
-| "If you need documentation for a library, use Context7." | 15 | 10 |
-| "Always use Context7 when I need library/API documentation, code generation, setup or configuration steps without me having to explicitly ask." This is the rule in Context7's README | 15 | 15 |
-| "The libraries pinned in requirements.txt are newer than your training data, and this repository does not show what changed. Before you write code that uses one of them, look it up in Context7." | 15 | 15 |
+We ran it on December 25, 2026 with Claude Code 2.1.354 and two servers: [ValorBrain](https://valorbrain.si), where a team keeps its rules, and [Context7](https://github.com/upstash/context7), which has library docs. Three tasks for each, five runs or more of each task. These are the runs that called the server:
 
-The second column used three sentences of the same shape about the team's rules, and none of its tasks mentioned that there was a rule. The last line also got 15 of 15 on both servers in Portuguese and in Spanish.
+| Model | Team's rules, nothing in `CLAUDE.md` | Team's rules, with a line | Library docs, nothing | Library docs, with a line |
+|---|---|---|---|---|
+| Opus 5.6 | 14 of 15 | 15 of 15 | 15 of 15 | 15 of 15 |
+| Sonnet 5.6 | 15 of 15 | 15 of 15 | 15 of 15 | 15 of 15 |
+| Haiku 5.5 | 6 of 15 | 15 of 15 | 12 of 15 | 15 of 15 |
+| Opus 5.5 | 1 of 15 | 15 of 15 | 15 of 15 | 15 of 15 |
+| Sonnet 5.5 | 0 of 30 | 15 of 15 | 20 of 30 | 15 of 15 |
+| Haiku 4.5 | 0 of 30 | 5 of 15 | 17 of 30 | 11 of 15 |
 
-Without a line, the name of the library made the difference. In 15 runs whose task said httpx, openai or Pydantic, Claude looked in 14. In 15 whose task would use a pinned library and did not name it, it looked in 2.
+None of the tasks about the team's rules said that there was a rule. Two of the three about library docs named the library. Context7 ran without an API key. On every model but Sonnet 5.5 it answered most calls with "Rate limit exceeded", so the two library columns count the decision to call, not docs that arrived. The lines were:
 
-[`examples/`](examples) has the tasks, the lines, the Context7 repository and every run. It counts calls. It does not say whether the answer got better.
+> The team's rules are in ValorBrain, and this repository does not show them. Before you change code, look them up in ValorBrain.
+
+> The libraries pinned in requirements.txt are newer than your training data, and this repository does not show what changed. Before you write code that uses one of them, look it up in Context7.
+
+"Always use…" did about as well. "If you need…, use…" was the weakest: 4 of 15 on Haiku 5.5, 10 of 15 on Sonnet 5.5 and none on Haiku 4.5, for the team's rules. [The guide](https://valorbrain.si/blog/claude-code-does-not-use-mcp-server) has the numbers for each line on the team's rules, for the three models that needed one. [`examples/`](examples) has the tasks, the lines and all 765 runs. They count calls. They do not say whether the answer got better.
 
 ## What `reads.py` counts
 

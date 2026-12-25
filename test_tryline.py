@@ -12,8 +12,12 @@ import tryline
 HERE = pathlib.Path(__file__).resolve().parent
 
 
-def call(name):
-    return json.dumps({"type": "assistant", "message": {"content": [{"type": "tool_use", "name": name, "input": {}}]}})
+def call(name, id="1"):
+    return json.dumps({"type": "assistant", "message": {"content": [{"type": "tool_use", "id": id, "name": name, "input": {}}]}})
+
+
+def answer(id, error):
+    return json.dumps({"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": id, "is_error": error, "content": "x"}]}})
 
 
 def start(*servers):
@@ -29,7 +33,7 @@ if "no login" in task:
     sys.stderr.write("please log in"); sys.exit(1)
 print(json.dumps({"type": "system", "subtype": "hook_started"}))
 status = "needs-auth" if "sign in" in task else "connected"
-print(json.dumps({"type": "system", "subtype": "init", "mcp_servers": [] if "missing" in task else [{"name": "my.docs", "status": status}]}))
+print(json.dumps({"type": "system", "subtype": "init", "model": "claude-test-1", "mcp_servers": [] if "missing" in task else [{"name": "my.docs", "status": status}]}))
 rules = pathlib.Path("CLAUDE.md"); text = rules.read_text() if rules.is_file() else ""
 pathlib.Path("made-by-claude.txt").write_text("x")
 if os.path.exists(".git"):
@@ -43,7 +47,15 @@ print(json.dumps({"type": "result", "is_error": "limit" in task, "result": "usag
 class Reading(unittest.TestCase):
     def test_counts_the_server_however_it_was_installed_and_no_other(self):
         output = "\n".join([call("mcp__docs__search"), call("mcp__plugin_docs-tools_docs__read"), call("mcp__other__search"), call("Bash"), "not json", '{"message": null}', '{"type": "system", "message": "retrying"}', "[]"])
-        self.assertEqual(tryline.tools_called(output, "docs"), ["search", "read"])
+        self.assertEqual(tryline.calls(output, "docs"), (["search", "read"], 0))
+
+    def test_a_call_that_the_server_refused_is_a_call_and_is_reported(self):
+        output = "\n".join([call("mcp__docs__search", "a"), answer("a", True), call("Bash", "b"), answer("b", True), call("mcp__docs__read", "c"), answer("c", False)])
+        self.assertEqual(tryline.calls(output, "docs"), (["search", "read"], 1))
+        row = {"model": "m", "line": "", "task": "t", "run": 1, "called": ["search"], "failed_calls": 1}
+        table = tryline.table([row, dict(row, failed_calls=0), dict(row, called=[], failed_calls=0)], [""])
+        self.assertIn("| (no line) | 2 of 3 |", table)
+        self.assertIn("In 1 of the runs that called it, every call came back as an error", table)
 
     def test_a_session_without_the_server_does_not_count(self):
         self.assertEqual(tryline.problem(start(("other", "failed"), ("docs", "connected")), "docs"), "")
@@ -84,6 +96,7 @@ class Runs(unittest.TestCase):
         self.assertIn("| Before you write code, look it up in docs. | 4 of 4 |", table)
         self.assertIn("| Use docs if you need to. | 0 of 4 |", table)
         self.assertNotIn("failed", table)
+        self.assertIn("Model: claude-test-1", table)
         self.assertEqual((self.repo / "CLAUDE.md").read_text(), "# shop\n")
         self.assertEqual(sorted(p.name for p in self.repo.iterdir()), ["CLAUDE.md"])
         self.assertEqual(len((self.root / "out.jsonl").read_text().splitlines()), 12)

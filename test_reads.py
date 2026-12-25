@@ -34,7 +34,7 @@ class Count(unittest.TestCase):
         return path
 
     def log(self, name, *records):
-        self.write(f"projects/app/{name}.jsonl", "".join(json.dumps(r) + "\n" for r in records) + '{"type": "system", "message": "retrying"}\n{broken\n')
+        self.write(f"projects/app/{name}.jsonl", "".join(json.dumps(r) + "\n" for r in records) + "{broken\n")
 
     def test_a_skill_counts_when_claude_calls_it_or_you_type_it(self):
         self.log("a", self.listing, tool("Skill", skill="deploy"), {"type": "user", "message": {"content": "<command-name>/review</command-name>"}})
