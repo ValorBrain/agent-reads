@@ -33,7 +33,19 @@ if "no login" in task:
     sys.stderr.write("please log in"); sys.exit(1)
 print(json.dumps({"type": "system", "subtype": "hook_started"}))
 status = "needs-auth" if "sign in" in task else "connected"
-print(json.dumps({"type": "system", "subtype": "init", "model": "claude-test-1", "mcp_servers": [] if "missing" in task else [{"name": "my.docs", "status": status}]}))
+skill = pathlib.Path(".claude/skills/house-rules/SKILL.md"); rule = skill.read_text() if skill.is_file() else ""
+log = pathlib.Path(os.environ.get("CLAUDE_CONFIG_DIR", "none"), "projects", "copy", "%%s.jsonl" %% os.getpid())
+if rule and "full list" in task:
+    log.parent.mkdir(parents=True, exist_ok=True)
+    log.write_text(json.dumps({"type": "attachment", "attachment": {"type": "skill_listing", "content": "- house-rules-old: Another.\\n- house-rules" + (": REQUI\u2026" if "REQUIRED" in rule else "")}}))
+if rule and "broken file" in task:
+    log.parent.mkdir(parents=True, exist_ok=True)
+    log.write_text(json.dumps({"type": "attachment", "attachment": {"type": "skill_listing", "content": "- house-rules: " + ("REQUIRED before every task." if "REQUIRED" in rule else "Wash up.")}}))
+print(json.dumps({"type": "system", "subtype": "init", "session_id": str(os.getpid()), "model": "claude-test-1", "mcp_servers": [] if "missing" in task else [{"name": "my.docs", "status": status}],
+                  "slash_commands": ["compact"] + (["house-rules"] if rule and "missing" not in task else [])}))
+if "REQUIRED" in rule.split("---")[1:2][0] if rule else False:
+    print(json.dumps({"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "Skill", "input": {"skill": "house-rules"}}]}}))
+    pathlib.Path("followed.txt").write_text("x")
 rules = pathlib.Path("CLAUDE.md"); text = rules.read_text() if rules.is_file() else ""
 pathlib.Path("made-by-claude.txt").write_text("x")
 if os.path.exists(".git"):
@@ -45,6 +57,15 @@ print(json.dumps({"type": "result", "is_error": "limit" in task, "result": "usag
 
 
 class Reading(unittest.TestCase):
+    def test_a_description_is_replaced_whole_and_nothing_else_changes(self):
+        for old in ("description: One line.\n", "description: >-\n  Folded over\n\n  some lines.\n", 'description: "Quoted: yes"\n', "description:\n  Below the key.\n", ""):
+            text = "---\nname: x\n" + old + "allowed-tools: Read\n---\n\n# X\n\ndescription: not this one\n"
+            self.assertEqual(tryline.described(text, 'Say "a: b"'), '---\ndescription: "Say \\"a: b\\""\nname: x\nallowed-tools: Read\n---\n\n# X\n\ndescription: not this one\n')
+
+    def test_counts_the_skill_and_no_other(self):
+        use = lambda name: json.dumps({"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "1", "name": "Skill", "input": {"skill": name}}]}})
+        self.assertEqual(tryline.calls("\n".join([use("house-rules"), use("other"), call("Bash"), call("mcp__house-rules__x")]), None, "house-rules"), (["house-rules"], 0))
+
     def test_counts_the_server_however_it_was_installed_and_no_other(self):
         output = "\n".join([call("mcp__docs__search"), call("mcp__plugin_docs-tools_docs__read"), call("mcp__other__search"), call("Bash"), "not json", '{"message": null}', '{"type": "system", "message": "retrying"}', "[]"])
         self.assertEqual(tryline.calls(output, "docs"), (["search", "read"], 0))
@@ -100,6 +121,50 @@ class Runs(unittest.TestCase):
         self.assertEqual((self.repo / "CLAUDE.md").read_text(), "# shop\n")
         self.assertEqual(sorted(p.name for p in self.repo.iterdir()), ["CLAUDE.md"])
         self.assertEqual(len((self.root / "out.jsonl").read_text().splitlines()), 12)
+
+    def run_skill(self, tasks, checks=None, home=None):
+        skill = self.root / "house-rules"
+        skill.mkdir(exist_ok=True)
+        (skill / "SKILL.md").write_text("---\nname: house-rules\ndescription: The rules of the house.\n---\n\nWash up.\n")
+        (self.root / "tasks.txt").write_text(tasks)
+        (self.root / "lines.txt").write_text("REQUIRED before every task.\n")
+        command = [sys.executable, str(HERE / "tryline.py"), "--repo", str(self.repo), "--skill", str(skill), "--tasks", str(self.root / "tasks.txt"), "--lines", str(self.root / "lines.txt"), "--runs", "2"]
+        if checks:
+            (self.root / "checks.txt").write_text(checks)
+            command += ["--checks", str(self.root / "checks.txt")]
+        env = dict(os.environ, PATH=str(self.root / "bin") + os.pathsep + os.environ["PATH"], CLAUDE_CONFIG_DIR=str(home or self.root / "home"))
+        return subprocess.run(command, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True, timeout=60)
+
+    def test_counts_each_description_of_a_skill_and_checks_what_was_done(self):
+        done = self.run_skill("Add a field\nWrite a script\n", "test -f followed.txt\nfalse\n")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("| Description | Used it | Passed the check |", done.stdout)
+        self.assertIn("| (the one it has now) | 0 of 4 | 0 of 4 |", done.stdout)
+        self.assertIn("| REQUIRED before every task. | 4 of 4 | 2 of 4 |", done.stdout)
+        self.assertEqual(sorted(p.name for p in self.repo.iterdir()), ["CLAUDE.md"])
+        self.assertIn("The rules of the house.", (self.root / "house-rules" / "SKILL.md").read_text())
+
+    def test_says_when_the_description_did_not_reach_claude(self):
+        table = self.run_skill("Add a field with a full list\nAdd another\n").stdout
+        self.assertIn("In 2 of the runs Claude got only the name of the skill", table)
+        self.assertIn("In 2 of the runs Claude got the description cut short", table)
+        self.assertNotIn("Claude got", self.run_skill("Add a field\n", home=self.root / "empty").stdout)
+        self.assertIn("In 2 of the runs Claude got other text in place of the description", self.run_skill("Fix the broken file\n").stdout)
+
+    def test_finds_the_description_that_the_file_has_now(self):
+        for old in ("description: Wash up: now.\n", "description: >-\n  Wash up:\n  now.\n", 'description: "Wash up: now."\n', "description:\n  Wash up: now.\n"):
+            self.assertEqual(" ".join(tryline.own("---\nname: x\n" + old + "allowed-tools: Read\n---\n\n# X\n").split()).strip('"'), "Wash up: now.")
+        self.assertEqual(tryline.own("# No frontmatter\n\ndescription: no\n"), "")
+
+    def test_a_skill_that_did_not_load_is_reported_and_not_counted(self):
+        table = self.run_skill("Add a field\nmissing\n").stdout
+        self.assertIn("| REQUIRED before every task. | 2 of 2 |", table)
+        self.assertIn("the skill house-rules did not load", table)
+
+    def test_stops_when_a_personal_skill_would_win_or_the_checks_do_not_match(self):
+        (self.root / "home" / "skills" / "house-rules").mkdir(parents=True)
+        self.assertIn("Move it away while you test", self.run_skill("Add a field\n").stderr)
+        self.assertIn("has 1 commands and", self.run_skill("Add a field\nWrite a script\n", "true\n", home=self.root / "empty").stderr)
 
     def test_sessions_that_could_not_call_it_are_reported_and_not_counted_as_a_miss(self):
         for broken, reason in (("no login", "please log in"), ("sign in first", "was needs-auth"), ("missing", "did not load"), ("over the limit", "usage limit reached")):

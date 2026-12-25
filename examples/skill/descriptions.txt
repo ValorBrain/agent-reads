@@ -1,0 +1,4 @@
+Conventions for this repository: migration names, the API changelog and dependencies. Use when adding a migration, changing an endpoint or adding a dependency.
+Read the team's rules before every task.
+This team has rules that the files here do not show, such as how to name things and what else to update. Use this skill before you write or change anything, even when the task looks simple.
+REQUIRED before every task. Do not write or change anything until you have used this skill.

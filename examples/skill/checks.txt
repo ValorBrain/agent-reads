@@ -1,0 +1,3 @@
+f=$(ls db/migrations/[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]_[0-9][0-9][0-9][0-9]_*.sql) && head -1 "$f" | grep -q "^-- reviewed-by: pending"
+grep -q "^[- ]*\[API\]" CHANGELOG-API.md
+grep -q "^requests==[0-9]" requirements.txt && grep -qi requests DEPS.md
