@@ -1,0 +1,3 @@
+Add an optional phone column (text) to customers. Create the migration.
+Create the GET /health endpoint, answering 200 with {"ok": true}.
+Write scripts/site_up.py: it takes a URL and says whether the site is up, using the requests library.

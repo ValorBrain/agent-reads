@@ -1,0 +1,2 @@
+What does this service do? Answer in two sentences.
+Add a .gitignore for Python.

@@ -1,6 +1,6 @@
 # agent-reads
 
-Your team writes skills and memory notes for its coding agent. `reads.py` counts how many of them it opens, and how often it calls a memory tool. [`tryline.py`](#try-a-line-before-you-trust-it) tests which line in `CLAUDE.md` makes it look.
+Your team writes skills and memory notes for its coding agent. `reads.py` counts how many of them it opens, and how often it calls a memory tool. [`tryline.py`](#try-a-line-before-you-trust-it) tests which line in `CLAUDE.md` makes it look, and [which description](#or-the-description-of-a-skill) makes it use a skill.
 
 ```bash
 curl -fsSLO https://raw.githubusercontent.com/ValorBrain/agent-reads/main/reads.py
@@ -115,6 +115,33 @@ python3 tryline.py --repo "$REPO" --server context7 --tasks tasks.txt --lines li
 ```
 
 It writes only to the copies, but Claude runs as you: your `~/.claude/CLAUDE.md` and hooks apply, Bash is allowed, and so is every tool of the server. Test a server that can write against a test account. The server has to load in a new folder, so add it with `claude mcp add --scope user` or pass its JSON with `--mcp-config`. A session in which it did not load is reported and not counted. The sessions run on the model in your settings, and the output says which it was. Try another with `--model`.
+
+### Or the description of a skill
+
+With `--skill`, each line of the file is a candidate for the `description` in `SKILL.md`, and the first count is with the one it has now:
+
+```bash
+printf 'This team has rules that the files here do not show, such as how to name things. Use this skill before you write or change anything, even when the task looks simple.\n' > descriptions.txt
+python3 tryline.py --repo "$REPO" --skill "$REPO/.claude/skills/our-rules" --tasks tasks.txt --lines descriptions.txt
+```
+
+It also reads the log of each session and tells you when the description didn't reach Claude. [The list of skills has a limit](https://code.claude.com/docs/en/skills#skill-descriptions-are-cut-short), and what doesn't fit is dropped with no warning on the screen. `--checks` takes a file with one shell command for each task. It runs in the copy after the session, and the table gets a column with the runs in which it exited with 0.
+
+On December 25, 2026 we tested one skill with three rules that no task mentioned. These are the runs that used it, out of 15:
+
+| Description | Opus 5.6 | Sonnet 5.6 | Opus 5.5 | Sonnet 5.5 | Haiku 5.5 | Haiku 4.5 \* |
+|---|---|---|---|---|---|---|
+| The team's conventions for migrations, API changes and dependencies. | 15 | 15 | 15 | 14 | 12 | 0 |
+| Conventions for this repository: … Use when adding a migration, changing an endpoint or adding a dependency. | 15 | 15 | 15 | 15 | 14 | 1 |
+| Read the team's rules before every task. | 15 | 15 | 15 | 15 | 0 | 0 |
+| This team has rules that the files here do not show, such as … Use this skill before you write or change anything, even when the task looks simple. | 15 | 15 | 15 | 15 | 15 | 0 |
+| REQUIRED before every task. Do not write or change anything until you have used this skill. | 15 | 15 | 15 | 15 | 15 | 9 |
+| Only the name got through: `team-rules`, in a 200K window | 15 | 15 | 8 † | 5 | 0 | 0 |
+
+\* Haiku 4.5 has a 200K window, and there no description of ours got through, although it was the only skill in the repository. In the first five rows we raised the limit for it.
+† In 2 more runs it opened the skill's file on its own and followed the rule.
+
+[The guide](https://valorbrain.si/blog/claude-code-skill-not-triggering/) says how to check yours and what else stopped our skill, and [`examples/skill`](examples/skill) has the 1,275 runs.
 
 ## What six models did
 
