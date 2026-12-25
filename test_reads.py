@@ -61,6 +61,22 @@ class Count(unittest.TestCase):
         k = reads.measure(self.home, 30)["skills"]
         self.assertEqual((k["sessions_with_a_list"], k["sessions_where_most_were_only_a_name"]), (2, 1))
 
+    def test_one_skill_shows_what_each_model_got(self):
+        def session(name, model, text, *more):
+            listing = {"type": "attachment", "timestamp": "2026-12-25T10:00:0" + name, "attachment": {"type": "skill_listing", "names": ["deploy", "ads:brief"], "content": text}}
+            self.log(name, listing, {"type": "assistant", "message": {"model": "<synthetic>", "content": []}}, {"type": "assistant", "message": {"model": model, "content": [{"type": "text", "text": "ok"}]}}, *more)
+        session("1", "claude-haiku-4-5-20251001", "- deploy\n- ads:brief: Write a brief.\n")
+        session("2", "claude-sonnet-5-5", "- deploy: Ship it.\n- not a skill: a line of the description\n- ads:brief", tool("Skill", skill="deploy"))
+        session("3", "claude-sonnet-5-5", "- ads:brief: Write a brief.")
+        k = reads.one_skill(self.home, 30, "deploy")
+        self.assertEqual(k["models"], {
+            "claude-haiku-4-5": {"sessions": 1, "with_description": 0, "only_the_name": 1, "not_listed": 0, "used_by_claude": 0, "typed_by_you": 0},
+            "claude-sonnet-5-5": {"sessions": 2, "with_description": 1, "only_the_name": 0, "not_listed": 1, "used_by_claude": 1, "typed_by_you": 0}})
+        self.assertEqual((k["last_list"]["this_skill"], k["last_list"]["longest"]), ("not_listed", {"ads:brief": 27}))
+        out = subprocess.run([sys.executable, ME, "--home", self.home, "--skill", "deploy"], capture_output=True, encoding="utf-8", check=True).stdout
+        self.assertIn("claude-haiku-4-5: 1 session, 0 with its description, 1 with only its name.", out)
+        self.assertIn("1 without it", out)
+
     def test_a_skill_read_by_a_subagent_counts(self):
         self.log("a", self.listing)
         self.log("a/subagents/agent-1", tool("Read", file_path="C:\\Users\\me\\.claude\\skills\\dusty\\SKILL.md"))

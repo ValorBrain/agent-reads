@@ -1,0 +1,17 @@
+{
+  "name": "agent-reads",
+  "description": "Finds out why Claude Code does not use a skill.",
+  "owner": {
+    "name": "ValorBrain",
+    "url": "https://valorbrain.si"
+  },
+  "plugins": [
+    {
+      "name": "agent-reads",
+      "source": "./",
+      "description": "Checks whether a skill's description reaches Claude, what else can stop it, and which wording makes Claude use it.",
+      "category": "development",
+      "tags": ["skills", "debugging", "evals"]
+    }
+  ]
+}
