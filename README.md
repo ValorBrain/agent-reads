@@ -8,18 +8,19 @@ python3 reads.py
 ```
 
 ```text
-Claude Code on this machine, the last 30 days. Sessions: 173, 164 started by a script.
+Claude Code on this machine, the last 30 days. Sessions: 157, 148 started by a script.
 
 Skills     103 installed, 4 used: Claude chose 3, you typed 1.
            99 never ran (96%).
            …
+           In 52 of 155 sessions, most of them reached Claude as a bare name, with no description.
 Memory     169 notes written by Claude, 44 opened again in another session (26%).
-Memory tool  valorbrain: called in 10 of the 61 sessions that had it (16%).
+Memory tool  valorbrain: called in 10 of the 50 sessions that had it (20%).
 ```
 
 Each script is one file, Python 3.8 or later, no dependencies. `reads.py` reads the session logs Claude Code already keeps on your machine, makes no network call and never prints the text of a prompt.
 
-That output is ours, and we did not know those numbers until we counted. [Paste yours in an issue](https://github.com/ValorBrain/agent-reads/issues/new?template=your-numbers.yml) and it goes into the table.
+That output is ours, and we did not know those numbers until we counted. A bare name means that [the list of skills was full](https://valorbrain.si/blog/claude-code-skill-not-triggering/): names stay, descriptions are dropped, and nothing on the screen says so. [Paste yours in an issue](https://github.com/ValorBrain/agent-reads/issues/new?template=your-numbers.yml) and it goes into the table.
 
 ## How it compares
 

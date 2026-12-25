@@ -51,7 +51,7 @@ def text_of(message):
 class Session:
     def __init__(self):
         self.scripted, self.folders = False, set()
-        self.offered, self.chosen, self.typed = set(), set(), set()
+        self.offered, self.described, self.chosen, self.typed = set(), None, set(), set()   # described: None when the log has only names
         self.memory_servers, self.listed_servers, self.memory_calls = set(), set(), collections.Counter()
         self.first_touch, self.notes_in_shell = {}, set()   # what a session did first with each file: "read" or "write"
 
@@ -68,6 +68,8 @@ def scan(path):
         if isinstance(a, dict):
             if a.get("type") == "skill_listing":
                 s.offered.update(a.get("names") or re.findall(r"^- ([\w:.-]+?)(?::\s|\s*$)", a.get("content") or "", re.M))
+                if a.get("content"):
+                    s.described = (s.described or set()) | set(re.findall(r"^- ([\w:.-]+?)(?: \([^)\n]*\))?:\s", a["content"], re.M))
             for name in a.get("addedNames") or []:
                 if a.get("type") == "deferred_tools_delta" and name.startswith("mcp__") and MEMORY_TOOL.search(name):
                     s.memory_servers.add(name.split("__")[1])
@@ -154,6 +156,9 @@ def measure(home, days, mine_only=False):
     chosen, typed = used("chosen"), used("typed")
     never = sorted((n for n in offered if n not in chosen | typed), key=lambda n: (-offered[n], n))
 
+    listed = [(s.offered & set(offered), s.described) for s in sessions if s.described is not None and s.offered & set(offered)]
+    bare = sum(2 * len(names - described) > len(names) for names, described in listed)   # sessions in which most arrived without a description
+
     notes = [p for p in glob.glob(os.path.join(home, "projects", "*", "memory", "**", "*.md"), recursive=True) if os.path.basename(p) != "MEMORY.md"]
     opened = 0
     for note in notes:
@@ -170,7 +175,8 @@ def measure(home, days, mine_only=False):
     return {
         "days": days, "until": datetime.date.today().isoformat(),
         "sessions": everything, "scripted": scripted, "counted": len(sessions),
-        "skills": {"installed_and_offered": len(offered), "used": len(chosen | typed), "chosen_by_claude": len(chosen), "typed_by_you": len(typed), "never_used": len(never), "never_used_names": never},
+        "skills": {"installed_and_offered": len(offered), "used": len(chosen | typed), "chosen_by_claude": len(chosen), "typed_by_you": len(typed), "never_used": len(never), "never_used_names": never,
+                   "sessions_with_a_list": len(listed), "sessions_where_most_were_only_a_name": bare},
         "memory_notes": {"files": len(notes), "opened_in_another_session": opened},
         "memory_tools": servers,
     }
@@ -191,6 +197,8 @@ def show(m, names):
         if listed:
             more = k["never_used"] - len(listed)
             print("           " + ", ".join(listed) + (f" and {more} more (--names lists all)" if more else ""))
+        if k["sessions_where_most_were_only_a_name"]:
+            print(f"           In {k['sessions_where_most_were_only_a_name']} of {k['sessions_with_a_list']} sessions, most of them reached Claude as a bare name, with no description.")
     else:
         print("Skills     none installed was offered in these sessions.")
     n = m["memory_notes"]
