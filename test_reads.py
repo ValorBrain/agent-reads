@@ -53,6 +53,14 @@ class Count(unittest.TestCase):
         k = reads.measure(self.home, 30)["skills"]
         self.assertEqual((k["installed_and_offered"], k["used"], k["never_used_names"]), (2, 1, ["release"]))
 
+    def test_a_session_where_most_skills_arrive_without_a_description_is_counted(self):
+        listing = lambda text: {"type": "attachment", "attachment": {"type": "skill_listing", "names": ["deploy", "review", "dusty", "ships-with-claude"], "content": text}}
+        self.log("a", listing("- deploy: Ship: it.\n- review (code-review): Look.\n- dusty\n- ships-with-claude: Always here."))
+        self.log("b", listing("- deploy: Ship it.\n- review\n- dusty\n- ships-with-claude: Always here."))
+        self.log("c", self.listing)   # an older log, with the names and no text
+        k = reads.measure(self.home, 30)["skills"]
+        self.assertEqual((k["sessions_with_a_list"], k["sessions_where_most_were_only_a_name"]), (2, 1))
+
     def test_a_skill_read_by_a_subagent_counts(self):
         self.log("a", self.listing)
         self.log("a/subagents/agent-1", tool("Read", file_path="C:\\Users\\me\\.claude\\skills\\dusty\\SKILL.md"))
