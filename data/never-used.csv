@@ -1,0 +1,16 @@
+source,url,published,kind,never_used,total,never_used_pct,period,in_medians,quote
+Zero Draft Lab,https://zerodraftlab.com/claude-skill-usage-count,2026-12-01,skills,150,155,96.8,4 days,yes,"나머지 150개, 96.8%는 한 번도 불리지 않았다."
+AIディア,https://aidia.pengi-n.co.jp/articles/claude-code-skills/,2026-09-09,skills,61,64,95.3,35 days,yes,64本中61本（95%）が35日間で0回だった
+picklog,https://picklog.cc/blog/claude-code-skills-vs-agents,2026-08-15,skills,74,78,94.9,"2,905 sessions",yes,"The other 74 skills cost 6,920 tokens, 83.8%, and have never once been reached for."
+kenimo49,https://qiita.com/kenimo49/items/8a8cc8d3b8f5739ffebc,2026-11-27,skills,92,101,91.1,"28 days, sessions from one folder",yes,残り 92本は一度も呼ばれていません
+Malik Chohra,https://codemeetai.substack.com/p/how-to-see-where-your-claude-code,2026-11-21,skills,183,253,72.3,39 days,yes,"of 253, 70 were called at least once in 39 days and 183 never were."
+Sergei Frangulov,https://dev.to/sfrangulov/i-installed-116-claude-code-skills-after-30-days-id-used-35-1f50,2026-05-18,skills,81,116,69.8,30 days,yes,I had 116 skills installed. I had actually used 35. I never noticed the other 81.
+halil,https://halilneed.medium.com/i-have-38-agent-skills-ten-of-them-have-never-fired-6e908ee56a35,2026-08-26,skills,10,16,62.5,90 days,yes,"Ten skills that Claude Code could see, and did record, fired exactly zero times."
+The Tinker Zone,https://thetinkerzone.com/claude-code-skills,2026-11-22,skills,62,127,48.8,30 days,yes,"Over the last 30 days our agent had 127 skills installed, and 62 of them were never opened once."
+Link and Motivation,https://link-and-motivation.hatenablog.com/entry/claude-code-skills-usage-analysis,2026-08-28,skills,57,123,46.3,883 sessions of one team,yes,123個のうち57個が、一度も使われていませんでした
+Picsou,https://github.com/Cloeille/picsou-finance/issues/1099,2026-12-05,documentation files,239,252,94.8,54 runs on 3 tasks,yes,13 of 252 files were ever opened across 54 agent runs on real tasks
+Adrian Verdan,https://dargel-solutions.de/en/essays/agent-memory-is-write-only,2026-12-19,memory notes,934,1542,60.6,August to December,yes,"My agents created 1,542 notes in that window. 608 of them were opened again in a later session. 934 were not: six in ten that no later session ever opened."
+RAID,https://www.raid-japan.net/blog/ai/ai-memory-dormancy-rate.html,2026-09-05,memory notes,120,213,56.3,23 sessions,yes,一度も開かれていない 120件（56.3%）
+Davis Cole,https://daviscole.com/posts/garbage-collecting-ai-memory,2026-09-11,memory notes,122,237,51.5,up to September 8,yes,122 of 237 notes written by sessions were never read again
+ValorBrain,https://github.com/ValorBrain/agent-reads,2026-12-24,skills,99,103,96.1,"30 days, one server",no,
+ValorBrain,https://github.com/ValorBrain/agent-reads,2026-12-24,memory notes,125,169,74.0,"30 days, one server",no,

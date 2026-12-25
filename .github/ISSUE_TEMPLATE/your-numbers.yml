@@ -1,0 +1,24 @@
+name: Your numbers
+description: Paste what the script printed, or send a link to a measurement.
+title: "Numbers: "
+body:
+  - type: textarea
+    id: output
+    attributes:
+      label: Output of reads.py
+      description: It has counts and skill names, never the text of a prompt. Remove any name you do not want public.
+      render: text
+  - type: input
+    id: link
+    attributes:
+      label: Or the link to a measurement you published or found
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything that explains the number
+      description: "For example: the team size, a hook, a line in CLAUDE.md that points to the notes."
+  - type: input
+    id: name
+    attributes:
+      label: Name for the table
+      description: Your name, your company or a nickname. Empty means your GitHub name.
